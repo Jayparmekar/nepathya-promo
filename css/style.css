@@ -101,3 +101,4 @@ dl.review dd { margin: 0; word-break: break-word; }
 .big-id { font-size: 30px; font-weight: 700; letter-spacing: 1px; margin: 6px 0; }
 footer.f { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
 @media (max-width: 420px) { .topbar .who { display: none; } .topbar .title { font-size: 16px; } }
+.formtitle { font-size: 24px; margin: 0 0 10px; }
