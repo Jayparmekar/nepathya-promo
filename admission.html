@@ -81,8 +81,10 @@
     <section x-show="step === 3">
       <h2>Course</h2>
       <div class="grid two">
-        <div class="full"><label class="f"><span class="req">Course</span></label>
-          <div class="chips"><template x-for="c in settings.courses"><label :class="f.course === c.course && 'sel'"><input type="radio" :value="c.course" x-model="f.course"><span x-text="c.course"></span></label></template></div></div>
+        <label class="f full"><span class="req">Course</span>
+          <select x-model="f.course"><option value="">Choose…</option>
+            <template x-for="c in settings.courses"><option :value="c.course" x-text="courseLabel(c)" :selected="f.course === c.course"></option></template></select>
+          <div class="hint" x-show="courseSettings" x-text="courseNote(courseSettings)"></div></label>
         <label class="f full"><span class="req">Time slot</span>
           <select x-model="f.slot"><option value="">Choose…</option>
             <template x-for="s in settings.slots"><option :value="s.slot" x-text="slotLabel(s)" :selected="f.slot === s.slot"></option></template></select></label>
@@ -91,7 +93,7 @@
           <select x-model="f.counsellor"><option value="">Choose…</option>
             <template x-for="c in settings.counsellors"><option :value="c" x-text="c" :selected="f.counsellor === c"></option></template></select></label>
         <label class="f">Last date<input type="text" readonly :value="dates ? fmtDate(dates.last_date) : ''"></label>
-        <label class="f">Practice extension until<input type="text" readonly :value="dates ? fmtDate(dates.extension_end) : ''"></label>
+        <label class="f">Practice extension until<input type="text" readonly :value="dates ? (hasExtension(courseSettings) ? fmtDate(dates.extension_end) : 'None') : ''"></label>
       </div>
     </section>
 
@@ -196,8 +198,10 @@
         <dt>Address</dt><dd x-text="f.address + ', ' + f.town_taluk + ', ' + f.district + ' – ' + f.pin"></dd>
         <dt>Guardian</dt><dd x-text="f.guardian_relation + ': ' + f.guardian_name + ' · ' + f.guardian_phone"></dd>
         <dt>Background</dt><dd x-text="[f.currently, f.experience + ' experience', f.goal, 'via ' + f.heard_from].join(' · ')"></dd>
-        <dt>Course</dt><dd x-text="f.course + ' · ' + f.slot + ' · from ' + fmtDate(f.start_date)"></dd>
-        <dt>Fee</dt><dd x-text="plan ? f.option + ' · ' + rupees(plan.total_fee) + ' · advance ' + rupees(plan.advance_due) : '—'"></dd>
+        <dt>Course</dt><dd x-text="f.course + (courseSettings ? ' (' + durationText(courseSettings) + ')' : '') + ' · ' + f.slot + ' · from ' + fmtDate(f.start_date)"></dd>
+        <dt>Last date</dt><dd x-text="dates ? fmtDate(dates.last_date) : '—'"></dd>
+        <dt>Practice extension</dt><dd x-text="dates ? (hasExtension(courseSettings) ? 'until ' + fmtDate(dates.extension_end) : 'none') : '—'"></dd>
+        <dt>Fee</dt><dd x-text="plan ? (emiAllowed ? f.option + ' · ' + rupees(plan.total_fee) + ' · advance ' + rupees(plan.advance_due) : 'Full advance: ' + rupees(plan.total_fee) + ' (no EMI)') : '—'"></dd>
         <dt>Advance paid</dt><dd x-text="(Number(f.advance_paid) || 0) > 0 ? rupees(f.advance_paid) + ' · ' + f.advance_mode : 'Nothing yet'"></dd>
         <dt>Documents</dt><dd x-text="REQUIRED_DOCS.map(t => t + (files[t] ? ' ✓' : ' (pending ' + fmtDate(f.pending[t]) + ')')).join(', ')"></dd>
       </dl>
@@ -231,6 +235,9 @@
 
       <template x-if="result.plan">
         <div class="feebox">
+          <div><b x-text="result.plan.course"></b></div>
+          <div>Last date <b x-text="fmtDate(result.plan.last_date)"></b> · practice extension
+            <b x-text="result.plan.extension_end && result.plan.extension_end !== result.plan.last_date ? 'until ' + fmtDate(result.plan.extension_end) : 'none'"></b></div>
           <div><b x-text="result.plan.option"></b> · total <b x-text="rupees(result.plan.total_fee)"></b> · advance <b x-text="rupees(result.plan.advance_due)"></b>
             (<span x-text="result.advance_status"></span>)</div>
           <table class="t" x-show="result.plan.emis.length">

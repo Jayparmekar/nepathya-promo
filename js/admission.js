@@ -117,7 +117,7 @@ function admissionApp() {
       this.$watch('f', function () { self.saveDraft(); });
       this.$watch('step', function () { self.saveDraft(); window.scrollTo(0, 0); });
       this.$watch('f.course', function (c) {
-        if (c === '45 Days') self.f.option = 'Full advance';
+        if (!self.emiAllowed) self.f.option = 'Full advance'; // emi_count 0 in Settings = full advance only
         self.f.due_dates = {};
       });
       this.$watch('f.start_date', function () { self.f.due_dates = {}; });
@@ -181,6 +181,18 @@ function admissionApp() {
       var cur = this.f.due_dates[e.emi_no] || { date: e.default_due_date, reason: '' };
       this.f.due_dates = Object.assign({}, this.f.due_dates, { [e.emi_no]: { date: cur.date, reason: val } });
     },
+    durationText(c) {
+      if (!c) return '';
+      if (c.duration_days > 0) return c.duration_days + ' days';
+      return c.duration_months + (c.duration_months === 1 ? ' month' : ' months');
+    },
+    courseLabel(c) { return c.course + ' – ' + this.durationText(c) + ' – ' + rupees(c.full_fee); },
+    courseNote(c) {
+      if (!c) return '';
+      return (c.min_experience === 'Basic' ? 'Basic stitching needed' : 'No tailoring needed') +
+        (c.emi_count && c.instalment_fee ? '' : ' · Full advance only');
+    },
+    hasExtension(c) { return !!(c && Number(c.extension_months) > 0); },
     slotLabel(s) { return s.slot + (s.timing ? ' (' + s.timing + ')' : ''); },
 
     // ---------- validation per step ----------
@@ -211,6 +223,11 @@ function admissionApp() {
       }
       if (step === 3) {
         if (!f.course) e.push('Course');
+        var cs = this.courseSettings;
+        if (cs && cs.min_experience === 'Basic' && f.experience === 'None') {
+          this.error = f.course + ' needs basic stitching. Choose Basic or Good after the trainer checks, or choose another course.';
+          return ['__msg'];
+        }
         if (!f.slot) e.push('Time slot');
         if (!parseYmd(f.start_date)) e.push('Training start date');
         else if (f.start_date < addDaysYmd(todayYmd(), -30)) e.push('Start date cannot be more than 30 days in the past');
@@ -239,6 +256,7 @@ function admissionApp() {
     },
     next() {
       var e = this.validate(this.step);
+      if (e[0] === '__msg') return;
       if (e.length) { this.error = 'Please fill in: ' + e.join(', ') + '.'; return; }
       this.error = '';
       if (this.step < 6) this.step++;
@@ -303,6 +321,7 @@ function admissionApp() {
     async submit() {
       for (var s = 1; s <= 6; s++) {
         var e = this.validate(s);
+        if (e[0] === '__msg') { this.step = s; return; }
         if (e.length) { this.step = s; this.error = 'Please fill in: ' + e.join(', ') + '.'; return; }
       }
       this.error = '';
