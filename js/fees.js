@@ -37,11 +37,36 @@ function addDaysYmd(ymd, n) {
   return fmtYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
 }
 
-/** last_date and extension_end for a course. */
+/** Day of week for 'yyyy-mm-dd': 0 = Sunday … 6 = Saturday. */
+function weekdayYmd(ymd) {
+  var p = parseYmd(ymd);
+  return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+}
+
+/**
+ * The n-th working day (Mon–Fri), counting the start date as day 1 when it is a weekday.
+ * Saturdays and Sundays are not counted.
+ */
+function addWorkingDays(startDate, n) {
+  var d = startDate, count = 0;
+  for (;;) {
+    var wd = weekdayYmd(d);
+    if (wd !== 0 && wd !== 6) count++;
+    if (count >= n) return d;
+    d = addDaysYmd(d, 1);
+  }
+}
+
+/**
+ * last_date and extension_end for a course.
+ * Day-based courses (duration_days > 0): last_date = the duration_days-th working day (Mon–Fri),
+ * start date = day 1. Month-based courses: start + duration_months calendar months.
+ * extension_end = last_date + extension_months (same date when 0).
+ */
 function courseDates(startDate, s) {
   var days = Number(s.duration_days) || 0;
   var months = Number(s.duration_months) || 0;
-  var last = days > 0 ? addDaysYmd(startDate, days) : addMonthsClamp(startDate, months);
+  var last = days > 0 ? addWorkingDays(startDate, days) : addMonthsClamp(startDate, months);
   var ext = addMonthsClamp(last, Number(s.extension_months) || 0);
   return { last_date: last, extension_end: ext };
 }
@@ -118,7 +143,7 @@ function applyDueDateChanges(plan, changes) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseYmd: parseYmd, addMonthsClamp: addMonthsClamp, addDaysYmd: addDaysYmd,
+  module.exports = { parseYmd: parseYmd, addMonthsClamp: addMonthsClamp, addDaysYmd: addDaysYmd, addWorkingDays: addWorkingDays,
     courseDates: courseDates, buildFeePlan: buildFeePlan, applyDueDateChanges: applyDueDateChanges,
     OPTION_FULL: OPTION_FULL, OPTION_EMI: OPTION_EMI };
 }
